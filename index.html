@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vagus Roadtrip</title>
+<link rel="preload" as="image" href="img/day_tall.webp" media="(max-aspect-ratio:1/1)">
+<link rel="preload" as="image" href="img/day_wide.webp" media="(min-aspect-ratio:1/1)">
+<style>
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(fonts/nunito-regular.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:700 800;font-display:swap;src:url(fonts/nunito-bold.woff2) format("woff2")}
+:root{--sky:#c9e8fb;--paper:#f6fbfe;--ink:#14304a;--mute:#4c6579;--van:#fbb51b;--shell:#f7ead9;--night:#141d38;--line:#d3e3ee}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Nunito,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.name{font-family:Nunito,ui-rounded,"SF Pro Rounded","Segoe UI",sans-serif;font-weight:800;line-height:1.08;letter-spacing:-.015em;text-wrap:balance}
+img{display:block}
+[hidden]{display:none!important}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 22px;min-height:48px;background:var(--van);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1f6fd1;outline-offset:3px}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}
+/* the plate: borrowed from the back of the van */
+.plate{display:inline-block;background:#1d1c17;color:var(--van);font:700 14px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;padding:7px 10px;border-radius:5px;box-shadow:inset 0 0 0 2px #1d1c17,inset 0 0 0 3px #a87a16}
+.bar{position:fixed;top:0;left:0;right:0;z-index:5;background:rgba(246,251,254,.9);transition:background .4s,color .8s;display:flex;justify-content:space-between;align-items:center;padding:8px 20px}
+.bar button{background:var(--ink);color:#fff;padding:8px 16px;min-height:44px}
+.bar .name{font-size:19px}
+.riding .bar{background:none}
+.riding.dark .bar{color:#f4f7fb}
+.riding.dark .bar button{background:rgba(255,255,255,.2)}
+
+/* the trip: one full-screen scene, pinned while you scroll from day to night. scene.js moves it */
+.trip{position:relative;height:320vh}
+.stage{--k:0;position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--sky);color:var(--ink);transition:color .8s}
+.stage.night{color:#f4f7fb}
+.stage>i,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage canvas{opacity:0;transition:opacity .6s}
+.pic0{background-repeat:no-repeat;background-size:cover}
+.day{background-image:url(img/day_tall.webp)}
+@media (min-aspect-ratio:1/1){.day{background-image:url(img/day_wide.webp)}}
+.dusk{opacity:var(--k)}
+/* only as much haze as the words need; the mountains stay clear */
+.veil{background:linear-gradient(rgba(214,238,255,.6),rgba(214,238,255,.46) 20%,rgba(214,238,255,0) 38%);opacity:calc(1 - var(--v))}
+.veil.v2{background:linear-gradient(rgba(12,20,44,.5),rgba(12,20,44,.34) 22%,rgba(12,20,44,0) 44%);opacity:var(--v)}
+/* words on the sky, buttons on the road, the van between them */
+.cap{position:absolute;z-index:2;inset:0;padding:78px 20px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}
+.cap.on{opacity:1;visibility:visible;transition:opacity .8s .35s}
+.cap>:not(.acts){transform:translateY(12px);transition:transform .8s .35s}
+.cap.on>:not(.acts){transform:none}
+.cap h1,.cap h2{font-size:clamp(28px,7.9vw,44px);line-height:1.12;max-width:21ch}
+.cap p{font-size:18px;line-height:1.4;margin-top:10px;max-width:25em;text-wrap:balance}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.cap .acts{margin-top:auto;flex-wrap:nowrap}
+.cap .acts>*{flex:1;max-width:260px;text-align:center;padding:14px 8px;font-size:16px;white-space:nowrap;pointer-events:auto}
+.cap.on .acts>*{pointer-events:auto}.cap:not(.on) .acts>*{pointer-events:none}
+.go{background:rgba(255,255,255,.92);color:var(--ink)}
+.cap .status{font-size:15px;margin-top:10px;color:#f4f7fb;text-shadow:0 1px 3px rgba(10,22,44,.75),0 0 12px rgba(10,22,44,.5)}
+@media (max-width:359px){.cap .acts>*{font-size:14px}}
+@media (min-width:860px) and (min-aspect-ratio:1/1){
+ .cap{padding:clamp(76px,12vh,130px) max(20px,calc(50vw - 600px)) 30px}
+ .cap h1,.cap h2{font-size:clamp(38px,3.7vw,56px);max-width:17em}
+ .cap p{font-size:20px;max-width:none}
+ .cap .acts{margin-top:22px}
+ .cap .acts>*{flex:none;padding:14px 24px}
+ .cap .status{margin-top:14px;align-self:flex-start;background:rgba(14,30,54,.62);border-radius:9px;padding:4px 11px;text-shadow:none}
+}
+
+section{padding:64px 0 0}
+h2{font-size:clamp(30px,6vw,46px);max-width:17ch}
+.lead{color:var(--mute);margin-top:12px;max-width:38em}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px 24px;margin-top:30px}
+@media (min-width:640px){.grid{grid-template-columns:repeat(6,1fr)}.card{grid-column:span 3}}
+@media (min-width:980px){.card{grid-column:span 2}.card:nth-child(4){grid-column:2/span 2}.card:nth-child(5){grid-column:4/span 2}}
+.card{display:flex;flex-direction:column;align-items:flex-start}
+.art{width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:var(--shell);display:grid;place-items:center}
+.art img{width:100%;height:100%;object-fit:cover}
+.card .plate{margin:16px 0 10px}
+.card h3{font-size:23px;margin-bottom:6px}
+.spec{font-size:15px;color:var(--mute);margin:6px 0 12px}
+.price{margin-top:auto;font-weight:700;margin-bottom:2px}
+.when{font-size:15px;color:var(--mute);margin-bottom:12px}
+.card button{width:100%}
+
+.pet{display:grid;gap:28px;align-items:center}
+@media (min-width:860px){.pet{grid-template-columns:1fr 1fr;gap:48px}}
+.pet canvas{width:100%;height:auto;border-radius:18px;touch-action:pan-y}
+.pet .fld{display:block;font-size:15px;color:var(--mute);margin-top:16px}
+.pet .fld input{display:block;width:100%;font:inherit;font-size:17px;margin-top:6px;min-height:44px}
+.pet .fld input[type=text]{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;color:var(--ink)}
+.pet #petsave{margin-top:16px}
+.vh{position:absolute;width:1px;height:1px;opacity:0}
+.vh:focus-visible{outline:none}
+.acts:has(.vh:focus-visible) .btn{outline:3px solid #1f6fd1;outline-offset:3px}
+
+.crew{display:grid;gap:26px;margin-top:28px}
+@media (min-width:760px){.crew{grid-template-columns:repeat(3,1fr)}}
+.crew div{display:flex;gap:16px;align-items:center}
+.crew i{flex:none;width:104px;height:104px;border-radius:50%;background-color:var(--shell);background-repeat:no-repeat}
+.c1{background-image:url(img/hero.webp);background-size:240px auto;background-position:-97px -168px}
+.c2{background-image:url(img/hero.webp);background-size:900px auto;background-position:-497px -642px}
+.c3{background-image:url(img/keychain.webp);background-size:432px auto;background-position:-163px -150px}
+.crew h3{font-size:21px;margin-bottom:4px}
+.crew p{color:var(--mute);font-size:16px}
+
+.camp{margin-top:72px;padding:0;background:var(--night);color:#eef2fa;display:grid}
+.camp .pic{height:clamp(340px,96vw,520px);background:url(img/night.webp) 55% 74%/cover;-webkit-mask:linear-gradient(#000 76%,transparent);mask:linear-gradient(#000 76%,transparent)}
+.camp .t{padding:8px 20px 56px}
+.camp p{margin-top:12px;font-size:19px;max-width:24em}
+@media (min-width:860px){.camp{grid-template-columns:1fr 1fr;align-items:center}.camp .pic{height:560px;-webkit-mask:linear-gradient(90deg,#000 72%,transparent);mask:linear-gradient(90deg,#000 72%,transparent)}.camp .t{padding:40px}}
+
+.faq{padding-bottom:72px}
+details{border-bottom:1px solid var(--line);max-width:760px}
+details:first-of-type{margin-top:20px}
+summary{cursor:pointer;font-weight:700;padding:16px 0;min-height:48px}
+details p{padding:0 0 18px;max-width:40em}
+.faq .btn{margin-top:32px}
+
+dialog{border:0;border-radius:20px;padding:24px;width:min(440px,calc(100vw - 32px));background:#fff;color:var(--ink)}
+dialog::backdrop{background:rgba(15,25,45,.55)}
+dialog h3{font-size:26px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.row button,.plain{background:none;color:var(--mute);padding:0 4px;min-height:44px;font-weight:500;text-decoration:underline}
+.sum{display:flex;justify-content:space-between;font-weight:700;padding:14px 0}
+#pay{width:100%;margin:8px 0 12px}
+#msg{margin:8px 0;font-weight:600}
+#dbg{position:fixed;left:8px;bottom:8px;z-index:9;background:#111;color:#9f9;font:12px/1.4 monospace;padding:8px;border-radius:6px;max-width:92vw;white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cap,.cap.on,.cap>*,.stage{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar"><span class="name">Vagus Roadtrip</span><button id="open">Bag (<span id="n">0</span>)</button></div>
+
+<header class="trip" id="trip"><div class="stage" id="stage">
+<i class="pic0 day" role="img" aria-label="A yellow camper van with a small cloud on its roof, driving toward snowy mountains"></i><i class="pic0 dusk"></i>
+<canvas id="gl" aria-hidden="true"></canvas><i class="veil"></i><i class="veil v2"></i>
+<div class="cap on">
+<h1 id="h">You can't get away today. A little of the road can come to you.</h1>
+<p id="s">While you get on with your day, a little yellow van is out on the road for you.</p>
+<div class="acts"><a class="btn" href="#gear">See the five designs</a><button class="go" id="go">Send the van ahead</button></div>
+<p class="status" data-closed>Five concepts. Nothing is for sale yet.</p>
+<p class="status" data-open hidden>Five concepts, open for pre-order. $10 deposit, refundable.</p>
+</div>
+<div class="cap"><h2>You get on with things</h2><p>Work, errands, everyone else's dinner. The van drives itself.</p></div>
+<div class="cap"><h2>You stop for a moment</h2><p>Look over and see where the van has got to.</p></div>
+<div class="cap"><h2>You put it down again</h2><p>By night, the van is parked by the lake.</p><div class="acts"><a class="btn" href="#gear">See the five designs</a></div></div>
+</div></header>
+
+<main>
+<section id="pet"><div class="wrap pet">
+<canvas id="petpic" width="1080" height="1080" role="img" aria-label="The yellow van seen from behind. Your pet's photo appears in its rear window"></canvas>
+<div>
+<h2>Take your pet on the road</h2>
+<p class="lead">Add a photo and see them in the back window of the little yellow van.</p>
+<div class="acts"><label class="btn" for="petfile"><span id="petlabel">Choose a photo</span></label><input id="petfile" class="vh" type="file" accept="image/*"></div>
+<p class="when" style="margin-top:12px">Your photo stays on this device. We don't upload it or keep it.</p>
+<div id="pettools" hidden>
+<label class="fld">Their name, for the plate<input id="petname" type="text" maxlength="10" autocomplete="off"></label>
+<label class="fld">Zoom. Drag the picture to move it<input id="petzoom" type="range" min="1" max="4" step=".05" value="1"></label>
+<button id="petsave">Save the picture</button>
+</div>
+<p class="lead">This is a first try at an idea. In the app, we'd like to draw your pet in the same style as the van. That isn't made yet.</p>
+<button class="plain" id="petwant">I'd want my pet in the app</button>
+<p id="petmsg" role="status"></p>
+</div></div></section>
+
+<section id="gear"><div class="wrap">
+<h2>Five places the trip could live</h2>
+<p class="lead" data-closed>We haven't made these yet, and we'd like to know which one you'd want. Add your favorite to the bag. Pre-orders aren't open, so you won't be charged.</p>
+<p class="lead" data-open hidden>All five are still concepts. Pre-order with a $10 deposit each. It comes off the price, and it's refundable any time before you pay the balance.</p>
+<div class="grid" id="grid">
+<article class="card" data-view="keychain">
+<div class="art"><img src="img/keychain.webp" width="1200" height="900" loading="lazy" alt="Concept image of a round keychain with a small fluffy dog on it"></div>
+<span class="plate">KEYS</span>
+<h3>Fifteen NFC Keychain</h3>
+<p>Tap it with your phone for a short note from Fifteen, the van's small dog.</p>
+<p class="spec">No screen, no charging. Needs a phone.</p>
+<p class="price">$29 planned price</p>
+<p class="when" data-when></p>
+<button data-add="keychain">Add to bag</button>
+</article>
+<article class="card" data-view="window">
+<div class="art"><img src="img/window.webp" width="1200" height="900" loading="lazy" alt="Concept image of a yellow camper van phone stand, with a phone inside as the van window"></div>
+<span class="plate">DESK</span>
+<h3>Van Window Phone Stand</h3>
+<p>Designed to open your trip: set your unlocked phone in it, tap the prompt, and see where the van is now.</p>
+<p class="spec">No screen, no charging. Needs a phone.</p>
+<p class="price">$39 planned price</p>
+<p class="when" data-when></p>
+<button data-add="window">Add to bag</button>
+</article>
+<article class="card" data-view="card">
+<div class="art"><img src="img/card.webp" width="1200" height="900" loading="lazy" alt="Concept image of an e-ink card with a small fluffy dog on its screen"></div>
+<span class="plate">SHELF</span>
+<h3>Fifteen E-Ink Card</h3>
+<p>Look over for a new sketch of Fifteen, the van's small dog, somewhere on the road.</p>
+<p class="spec">4-inch e-ink screen, quiet like paper.</p>
+<p class="price">$49 planned price</p>
+<p class="when" data-when></p>
+<button data-add="card">Add to bag</button>
+</article>
+<article class="card" data-view="buddy">
+<div class="art"><img src="img/buddy.webp" width="1200" height="900" loading="lazy" alt="Concept image of a blue gingham bag charm with a small fluffy dog on its screen"></div>
+<span class="plate">BAG</span>
+<h3>Fifteen Digital Pet Charm</h3>
+<p>Look down for a small trick from Fifteen, the van's small dog, along for the ride.</p>
+<p class="spec">Small built-in screen. Clips to a bag.</p>
+<p class="price">$79 planned price</p>
+<p class="when" data-when></p>
+<button data-add="buddy">Add to bag</button>
+</article>
+<article class="card" data-view="light">
+<div class="art"><img src="img/light.webp" width="1200" height="900" loading="lazy" alt="Concept image of a glowing camp light on a nightstand beside a face-down phone"></div>
+<span class="plate">BEDSIDE</span>
+<h3>Camp Light</h3>
+<p>Put your phone down and the light comes on. The van has parked for the night.</p>
+<p class="spec">No screen. A slow, warm glow.</p>
+<p class="price">$99 planned price</p>
+<p class="when" data-when></p>
+<button data-add="light">Add to bag</button>
+</article>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Who's on the road</h2>
+<div class="crew">
+<div><i class="c1"></i><span><h3>The van</h3><p>Yellow, unhurried, always a little further along.</p></span></div>
+<div><i class="c2"></i><span><h3>Zeno</h3><p>A small cloud. Rides on the roof, likes the view.</p></span></div>
+<div><i class="c3"></i><span><h3>Fifteen</h3><p>A small, fluffy dog. First out at every stop.</p></span></div>
+</div>
+</div></section>
+
+<section class="camp"><div class="pic" role="img" aria-label="The van parked at a lakeside camp at night, with a dog and a fox by the fire"></div><div class="t"><h2>No streaks. No scores.</h2><p>Miss a day and nothing is lost. The van keeps going by day and parks by the lake at night.</p></div></section>
+
+<section class="faq"><div class="wrap">
+<h2>Good to know</h2>
+<details open><summary>Can I buy one today?</summary>
+<p data-closed>Not yet. These are concepts, and we're finding out which one people want before we make anything. Adding one to your bag tells us your pick. You won't be charged.</p>
+<p data-open hidden>You can pre-order with a $10 deposit for each design. It comes off the price. We'll email you to confirm the final price, and we only charge the balance if you say yes.</p></details>
+<details><summary>When would they ship?</summary>
+<p data-closed>We don't have a confirmed date. If a design goes ahead, we're aiming for September 2027.</p>
+<p data-open hidden>Estimated shipping is September 2027. If that changes, we'll email you a new estimate, and you can keep waiting or get a full refund.</p></details>
+<details data-open hidden><summary>What if I change my mind?</summary><p>You get a full refund any time before you pay the balance. If your design isn't made, we refund your full deposit.</p></details>
+<details><summary>Will they look like the pictures?</summary><p>The pictures are concept images. A finished product may look or work differently.</p></details>
+<details><summary>Do I need a phone?</summary><p>For the keychain and the phone stand, yes: they're designed to open the trip on your phone. On iPhone, you'd unlock it and tap the prompt at the top. The card, the charm and the light are planned to show something by themselves.</p></details>
+<a class="btn" href="#gear">Pick your favorite</a>
+</div></section>
+</main>
+
+<dialog id="bag" aria-labelledby="bt"><h3 id="bt">Your bag</h3><div id="rows"></div><div id="foot">
+<p class="when" data-closed style="margin-top:12px">Pre-orders aren't open yet. You won't be charged.</p>
+<div class="sum" data-open hidden><span>Due today, refundable</span><span id="due">$10</span></div>
+<button id="pay">I'd pre-order this</button></div><p id="msg" role="status"></p><button class="plain" id="shut">Keep looking</button></dialog>
+
+<script src="scene.js"></script>
+<script>
+// ===== Settings: fill these in before going live =====
+var CHECKOUT_URL = "";    // hosted $10 deposit checkout. Empty = pre-orders closed: the page says so everywhere and nobody is charged.
+var META_PIXEL_ID = "";   // digits only. Empty = no pixel, nothing goes to Meta.
+// =====================================================
+var ITEMS={keychain:["Fifteen NFC Keychain",29],window:["Van Window Phone Stand",39],card:["Fifteen E-Ink Card",49],buddy:["Fifteen Digital Pet Charm",79],light:["Camp Light",99]};
+var $=function(i){return document.getElementById(i)},all=function(s){return Array.from(document.querySelectorAll(s))};
+all("[data-open]").forEach(function(e){e.hidden=!CHECKOUT_URL});
+all("[data-closed]").forEach(function(e){e.hidden=!!CHECKOUT_URL});
+all("[data-when]").forEach(function(e){e.textContent=CHECKOUT_URL?"$10 deposit today. Estimated shipping: September 2027.":"Pre-orders aren't open yet, and you won't be charged."});
+if(CHECKOUT_URL)$("pay").textContent="Pre-order with deposit";
+var grid=$("grid"),cards=Array.from(grid.children);   // random order, so no design wins just by being first
+for(var i=cards.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),c=cards[i];cards[i]=cards[j];cards[j]=c}
+cards.forEach(function(c){grid.append(c)});
+var ORDER=cards.map(function(c){return c.dataset.view}).join("-");
+var q=new URLSearchParams(location.search),bag=[],log=[];
+var angle=q.get("a")==="phone"?"phone":"van";
+var night=angle==="phone";   // the page opens on the same scene the ad promised
+if(night){$("h").textContent="The last thing you see tonight doesn't have to be your feed.";$("s").textContent="A little yellow van is parked by the lake, waiting for you.";$("go").textContent="Skip to morning"}
+var test=q.has("test")||q.has("debug");   // ?test=1 marks test traffic, ?debug=1 shows the events too
+var vid;try{vid=localStorage.getItem("v")}catch(e){}   // a random number, so one visitor counts once; nothing about the person
+if(!/^[0-9a-f]{16}$/.test(vid||"")){vid=Array.from(crypto.getRandomValues(new Uint8Array(8)),function(b){return b.toString(16).padStart(2,"0")}).join("");try{localStorage.setItem("v",vid)}catch(e){}}
+if(META_PIXEL_ID&&!test){var fq=window.fbq=function(){fq.callMethod?fq.callMethod.apply(fq,arguments):fq.queue.push(arguments)};window._fbq=fq.push=fq;fq.loaded=true;fq.version="2.0";fq.queue=[];
+  document.head.appendChild(Object.assign(document.createElement("script"),{async:true,src:"https://connect.facebook.net/en_US/fbevents.js"}));fbq("init",META_PIXEL_ID)}
+// Clicks go to our own small server. to.json holds its address, which can change; what could not be sent waits and is tried again.
+var to=null,wait=[],busy=false;
+try{wait=JSON.parse(localStorage.getItem("w")||"[]").slice(0,40);localStorage.removeItem("w")}catch(e){}
+function send(){
+  if(busy||!wait.length)return;busy=true;
+  (to?Promise.resolve():fetch("to.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){to=j.to}))
+  .then(function(){return fetch(to,{method:"POST",body:wait[0],keepalive:true})})
+  .then(function(r){if(r.status>=500||r.status===429||r.status===404)throw 0;wait.shift();busy=false;send()})
+  .catch(function(){to=null;setTimeout(function(){busy=false;send()},15000)});
+}
+addEventListener("pagehide",function(){if(to&&navigator.sendBeacon)wait=wait.slice(busy?1:0).filter(function(b){return !navigator.sendBeacon(to,b)});try{if(wait.length)localStorage.setItem("w",JSON.stringify(wait.slice(0,40)))}catch(e){}});
+function track(name,items){
+  items=items||[];
+  var d={event:name,angle:angle,utm_content:q.get("utm_content")||"",items:items,order:ORDER,test:test,visitor:vid};
+  log.push(d);
+  wait.push(JSON.stringify(d));send();
+  var m={page_view:"PageView",view_item:"ViewContent",add_to_cart:"AddToCart",begin_checkout:"InitiateCheckout"}[name];
+  if(window.fbq&&m)fbq("track",m,items.length?{content_ids:items,content_type:"product",value:items.reduce(function(n,k){return n+ITEMS[k][1]},0),currency:"USD"}:{});
+  if(q.has("debug"))show();
+}
+function show(){var b=$("dbg")||document.body.appendChild(Object.assign(document.createElement("div"),{id:"dbg"}));b.textContent=log.map(function(e){return e.event+" "+e.items.join("+")}).join("\n")}
+// one small tap, one visible answer: the van has moved on
+$("go").onclick=function(){
+  night=trip.flip();   // scene.js turns day into night, or back
+  $("s").textContent=night?"By night, it's parked by the lake.":"By morning, it's back on the road.";
+  $("go").textContent=night?"Skip to morning":"Send the van ahead";
+  track("send_van");
+};
+function draw(){
+  $("n").textContent=bag.length;$("rows").textContent="";$("msg").textContent=bag.length?"":"Your bag is empty.";
+  $("foot").hidden=!bag.length;$("due").textContent="$"+10*bag.length;
+  bag.forEach(function(k){var r=document.createElement("div");r.className="row";var t=document.createElement("span");t.textContent=ITEMS[k][0]+", $"+ITEMS[k][1];var x=document.createElement("button");x.textContent="Remove";x.onclick=function(){bag=bag.filter(function(y){return y!==k});track("remove_from_cart",[k]);draw()};r.append(t,x);$("rows").append(r)});
+}
+function add(k){
+  if(!bag.includes(k)){bag.push(k);track("add_to_cart",[k])}
+  draw();$("bag").showModal();
+}
+all("[data-add]").forEach(function(b){b.onclick=function(){add(b.dataset.add)}});
+$("open").onclick=function(){draw();$("bag").showModal()};
+$("shut").onclick=function(){$("bag").close()};
+$("pay").onclick=function(){
+  track("begin_checkout",bag);
+  if(CHECKOUT_URL){var u=new URL(CHECKOUT_URL);u.searchParams.set("client_reference_id",[angle,bag.join("-"),vid].join("_"));location.href=u}
+  else $("msg").textContent="Thank you. That helps us decide what to make first. Nothing was charged.";
+};
+track("page_view");
+if("IntersectionObserver" in window){var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){o.unobserve(e.target);track("view_item",[e.target.dataset.view])}})},{threshold:.5});all("[data-view]").forEach(function(e){o.observe(e)})}
+</script>
+<script src="pet.js"></script>
+</body>
+</html>
