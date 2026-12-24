@@ -45,9 +45,9 @@ var FS = [
 "vec3 camp(vec2 u){",               // the camp's fixed places are pixels of the camp picture
 " vec2 p=u*zn*m.x+m.yz,z=vec2(836.,743.);",
 " float ze=blob(p,z,46.),lo=640.+max(0.,p.x-760.)*.7,wa=smoothstep(440.,480.,p.y)*dn(lo-20.,lo,p.y)*smoothstep(430.,500.,p.x)*(1.-min(1.,ze*3.));",
-" vec2 w=u;w.x+=wa*sin(p.y*.23+t*1.3)*1.7/m.x/zn.x;",
+" vec2 w=u;w.x+=wa*sin(p.y*.17+sin(p.x*.011+t*.3)*1.6+t*1.2)*2./m.x/zn.x;",
 " vec3 o=texture2D(N,w).rgb;",
-" o+=wa*.018*sin(p.y*.31+t*1.6)*sin(p.x*.03-t*.5);",
+" o+=wa*.013*sin(p.y*.24+sin(p.x*.017-t*.4)*2.+t*1.5);",
 " float f=.5+.25*sin(t*7.3)+.15*sin(t*12.7+1.)+.1*sin(t*3.1);",
 " o+=vec3(1.,.55,.2)*(blob(p,vec2(760.,908.),95.)*.2+blob(p,vec2(900.,900.),130.)*.13)*f;",
 " o+=vec3(1.,.8,.45)*blob(p,vec2(355.,662.),110.)*.1*(.5+.5*sin(t*1.4));",
